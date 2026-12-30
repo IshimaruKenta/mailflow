@@ -92,13 +92,13 @@ services:
       IMAGE_CACHE_DIR: /var/cache/mailflow/images
       IMAGE_CACHE_MAX_MB: ${IMAGE_CACHE_MAX_MB:-512}
       # Optional client-side mTLS (.p12) for outgoing mail-server connections (IMAP, SMTP, Sieve, CardDAV).
-      # Place client.p12 (and optional ca.pem) in ./certs and set MTLS_P12_PATH=/certs/client.p12 in .env.
+      # Place client.p12 (and optional ca.pem) in ./mtls and set MTLS_P12_PATH=/certs/client.p12 in .env.
       MTLS_P12_PATH: ${MTLS_P12_PATH:-}
       MTLS_P12_PASSPHRASE: ${MTLS_P12_PASSPHRASE:-}
       MTLS_CA_PATH: ${MTLS_CA_PATH:-}
     volumes:
       - image_cache:/var/cache/mailflow/images
-      - ./certs:/certs:ro
+      - ./mtls:/certs:ro
     depends_on:
       postgres:
         condition: service_healthy
