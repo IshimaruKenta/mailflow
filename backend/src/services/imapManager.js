@@ -28,6 +28,7 @@ import { applyInboxRules, applyBlockList, newMailAlerts } from './inboxRules.js'
 import { carryUpdate, hasCarries, rememberDroppedRows, takeCarry } from './movedRowCarry.js';
 import { classifyAndTagMessage } from './spamPipeline.js';
 import { generateVCard } from '../utils/vcard.js';
+import { applyMtlsTlsOptions } from './mtls.js';
 import { mimeToExtension, standardImageType, rasterImageTypeOfName, sniffImageType } from '../utils/inlineImages.js';
 import { truncateFilename } from '../utils/contentDisposition.js';
 import { BLOCK, WARN } from './attachmentExtensions.js';
@@ -2164,7 +2165,7 @@ export function makeClientCfg(account, resolved, { enableIdle = false, policy = 
     throw new Error('Plain-text IMAP is not allowed: admin must enable "Allow insecure TLS"');
   }
   const skipTls = policy.allowInsecureTls && !!account.imap_skip_tls_verify;
-  const tlsOpts = { rejectUnauthorized: !skipTls };
+  const tlsOpts = applyMtlsTlsOptions({ rejectUnauthorized: !skipTls });
   // Keep the original hostname for TLS authentication while Node connects only to the
   // prevalidated addresses and moves to the next candidate when one is unreachable.
   if (resolved.servername) tlsOpts.servername = resolved.servername;

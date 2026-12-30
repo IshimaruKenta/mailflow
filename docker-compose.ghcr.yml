@@ -98,6 +98,12 @@ services:
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
       # false: the first account is a normal one, and registration starts closed (see .env.example).
       FIRST_USER_REGISTRATION: ${FIRST_USER_REGISTRATION:-}
+      # Optional client-side mTLS (.p12) for outgoing mail-server connections (IMAP, SMTP, Sieve, CardDAV).
+      MTLS_P12_PATH: ${MTLS_P12_PATH:-}
+      MTLS_P12_PASSPHRASE: ${MTLS_P12_PASSPHRASE:-}
+      MTLS_CA_PATH: ${MTLS_CA_PATH:-}
+    volumes:
+      - ./certs:/certs:ro
     depends_on:
       postgres:
         condition: service_healthy

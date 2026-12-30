@@ -243,6 +243,26 @@ First build takes 2–3 minutes. MailFlow will be available on port 443 (HTTPS, 
 
 **Optional — behind your own reverse proxy:** point your proxy at port 80. Your proxy should forward `X-Forwarded-Proto: https` so that session cookies are marked Secure correctly. To stop MailFlow serving HTTPS on port 443 and generating a certificate, set `TLS_MODE=off` in `.env`.
 
+**Optional — client-side mTLS (`.p12`):** if your mail server requires a client certificate for IMAP/SMTP/ManageSieve/CardDAV, place your PKCS#12 bundle at `./certs/client.p12` (readable by container UID `1000`, e.g. `chown 1000:1000 ./certs/client.p12 && chmod 600 ./certs/client.p12`) and set these variables in `.env`:
+
+```env
+MTLS_P12_PATH=/certs/client.p12
+MTLS_P12_PASSPHRASE=your-passphrase-if-any
+# Optional: custom CA certificate (PEM or DER) if your mail server uses a private CA
+MTLS_CA_PATH=/certs/ca.pem
+```
+
+`docker-compose.yml` mounts `./certs:/certs:ro` into the backend container automatically. The `.p12` bundle is unlocked strictly in memory at startup (no unencrypted private keys are written to disk), and the backend logs `[mTLS] Enabled ...` when active. If you run the backend container directly with `docker run`, mount the certs directory read-only and pass the same env vars:
+
+```bash
+docker run -d --name mailflow-backend \
+  -v "$(pwd)/certs:/certs:ro" \
+  -e MTLS_P12_PATH=/certs/client.p12 \
+  -e MTLS_P12_PASSPHRASE="your-passphrase-if-any" \
+  -e MTLS_CA_PATH=/certs/ca.pem \
+  mailflow-backend
+```
+
 ### Updating
 
 ```bash

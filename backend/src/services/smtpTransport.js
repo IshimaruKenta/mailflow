@@ -3,6 +3,7 @@ import { refreshMicrosoftToken, refreshGoogleToken } from '../routes/oauth.js';
 import { decrypt } from './encryption.js';
 import { getConnectionPolicy } from './connectionPolicy.js';
 import { resolveForConnection } from './hostValidation.js';
+import { applyMtlsTlsOptions, getMtlsConfig } from './mtls.js';
 
 // An address with another one after it gets a short wait, so a dead one fails over quickly. The
 // last address (for most servers the only one) gets as long as the budget allows, up to 30s, which
@@ -122,10 +123,13 @@ async function runWithAddressFallback({
       ? Math.max(failoverTimeout, Math.min(SMTP_LAST_ATTEMPT_TIMEOUT_MS, remaining))
       : failoverTimeout;
     const tracker = createStageTracker();
+    const effectiveOptions = !transportOptions?.ignoreTLS && getMtlsConfig().enabled
+      ? { ...transportOptions, tls: applyMtlsTlsOptions(transportOptions?.tls || {}) }
+      : transportOptions;
     const transport = createTransport({
       // Before the spread so an explicit transportOptions.name would still win.
       name: smtpClientName(),
-      ...transportOptions,
+      ...effectiveOptions,
       ...tracker.transportOptions,
       host: candidates[i],
       connectionTimeout: attemptTimeout,

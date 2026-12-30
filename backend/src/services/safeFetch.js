@@ -19,8 +19,19 @@ import net from 'node:net';
 import dns from 'node:dns';
 import { Agent, buildConnector } from 'undici';
 import { validateHostLiteral } from './hostValidation.js';
+import { getMtlsConfig } from './mtls.js';
 
-const baseConnect = buildConnector({});
+let cachedMtlsConfig = null;
+let cachedBaseConnect = buildConnector({});
+
+function getBaseConnect() {
+  const mtls = getMtlsConfig();
+  if (mtls !== cachedMtlsConfig) {
+    cachedMtlsConfig = mtls;
+    cachedBaseConnect = buildConnector(mtls.enabled ? { ...mtls.tlsOptions } : {});
+  }
+  return cachedBaseConnect;
+}
 
 function blocked() {
   return Object.assign(
@@ -46,7 +57,7 @@ function guardedConnector(allowPrivate, requireHttps, allowPrivateNetworks, bloc
     if (net.isIP(host)) {
       if (validateHostLiteral(host, { allowPrivate, allowPrivateNetworks, blockReserved })) return callback(blocked());
       if (requirePublicHttps && opts.protocol === 'http:' && !validateHostLiteral(host, { blockReserved: true })) return callback(insecure());
-      return baseConnect(opts, callback);
+      return getBaseConnect()(opts, callback);
     }
     // Hostname — resolve, validate every address, then connect to a checked IP.
     dns.lookup(host, { all: true }, (err, addresses) => {
@@ -56,7 +67,7 @@ function guardedConnector(allowPrivate, requireHttps, allowPrivateNetworks, bloc
         if (validateHostLiteral(a.address, { allowPrivate, allowPrivateNetworks, blockReserved })) return callback(blocked());
         if (requirePublicHttps && opts.protocol === 'http:' && !validateHostLiteral(a.address, { blockReserved: true })) return callback(insecure());
       }
-      baseConnect({ ...opts, hostname: addresses[0].address, servername: opts.servername || host }, callback);
+      getBaseConnect()({ ...opts, hostname: addresses[0].address, servername: opts.servername || host }, callback);
     });
   };
 }

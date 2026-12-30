@@ -58,6 +58,7 @@ import { recordHttp } from './services/performanceMetrics.js';
 import { shutDown } from './services/sendShutdown.js';
 import { startScheduledSender } from './services/scheduledSend.js';
 import { backfillMessageSearch } from './services/messageSearchBackfill.js';
+import { initMtlsConfig, formatMtlsStartupSummary } from './services/mtls.js';
 
 const packageMeta = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf-8'));
 let buildMeta = {};
@@ -104,6 +105,17 @@ if (process.env.NODE_ENV === 'production' && !process.env.APP_URL) {
 
 if (parseSessionIdleDays(process.env.SESSION_IDLE_DAYS) === null) {
   console.error(`FATAL: SESSION_IDLE_DAYS must be a whole number of days from 1 to ${MAX_SESSION_IDLE_DAYS} (how long a session lasts without use; unset means 7), got "${process.env.SESSION_IDLE_DAYS}". Exiting.`);
+  process.exit(1);
+}
+
+// Optional client-side mTLS (.p12) and custom CA for outgoing mail-server connections.
+try {
+  const mtlsConfig = initMtlsConfig();
+  if (mtlsConfig.enabled) {
+    console.log(formatMtlsStartupSummary(mtlsConfig));
+  }
+} catch (err) {
+  console.error(`FATAL: ${err.message}. Exiting.`);
   process.exit(1);
 }
 

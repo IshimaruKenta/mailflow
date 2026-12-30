@@ -11,6 +11,7 @@
 import net from 'node:net';
 import tls from 'node:tls';
 import crypto from 'node:crypto';
+import { applyMtlsTlsOptions } from './mtls.js';
 
 export const SIEVE_DEFAULT_PORT = 4190;
 // Dovecot's default sieve_max_script_size is 1 MiB; a little headroom for other servers.
@@ -409,7 +410,7 @@ function openSocket({ host, port, lookup }, timeoutMs) {
 
 function upgrade(socket, { servername, rejectUnauthorized }) {
   return new Promise((resolve, reject) => {
-    const secure = tls.connect({ socket, ...(servername ? { servername } : {}), rejectUnauthorized });
+    const secure = tls.connect(applyMtlsTlsOptions({ socket, ...(servername ? { servername } : {}), rejectUnauthorized }));
     const timer = setTimeout(() => { secure.destroy(); reject(new SieveError('timeout', 'The TLS handshake with the Sieve server timed out')); }, CONNECT_TIMEOUT_MS);
     secure.once('secureConnect', () => { clearTimeout(timer); secure.removeAllListeners('error'); resolve(secure); });
     secure.once('error', err => { clearTimeout(timer); reject(new SieveError('tls', `TLS with the Sieve server failed: ${err.message}`, { cause: err })); });
